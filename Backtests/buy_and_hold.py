@@ -56,7 +56,12 @@ class BuyAndHold(bt.Strategy):
         # save the starting cash value
         self.val_start = self.broker.get_value()
         # the size of buy is based on the first open price
-        size = (self.broker.get_value() / self.data.open[1])*(1-commission)
+        price = self.data.open[0]
+        if not price:
+            self.log("Skipping order: missing opening price")
+            return
+        commission_rate = self.broker.getcommissioninfo(self.data).p.commission
+        size = (self.broker.get_value() / price) * (1 - commission_rate)
         self.order = self.order_target_size(target=size)
         # the sell order will be created on the second last bar and executed on the last bar
         self.sell_create_datetime = f"{datetime.datetime.combine(self.datas[0].datetime.date(-1), self.datas[0].datetime.time(-1))}"
@@ -68,7 +73,7 @@ class BuyAndHold(bt.Strategy):
 
     def stop(self):
         # calculate the actual returns
-        self.roi = (cerebro.broker.get_value() / self.val_start) - 1.0
+        self.roi = (self.broker.get_value() / self.val_start) - 1.0
         print(f"ROI: {round(100.0 * self.roi, 2)}")
 
 
